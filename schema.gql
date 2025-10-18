@@ -1,0 +1,51 @@
+interface Node {
+  id: ObjectId!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Edge {
+  cursor: String!
+  node: Node!
+}
+
+type Connection {
+  totalCount: Int
+  edges: [Edge!]!
+  pageInfo: PageInfo!
+}
+
+type Task implements Node {
+  id: ObjectId!
+  title: String!
+  description: String
+  completed: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  completedAt: DateTime
+}
+
+type Query {
+  node(id: ObjectId): Node
+}
+
+type Query {
+  task: Task!
+  tasks(
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): Connection!
+}
+
+type Mutation {
+  createTask(input: CreateTaskInput!): Task!
+  updateTask(input: UpdateTaskInput!): Task!
+  deleteTask(id: ObjectId!): Boolean!
+}
