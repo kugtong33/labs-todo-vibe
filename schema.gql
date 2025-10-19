@@ -1,5 +1,14 @@
+"""
+Relay-compliant schema for a Todo application.
+- Global object identification via Node (id: ID!)
+- Cursor-based pagination with TaskConnection/TaskEdge
+- Mutations use Input/Payload patterns with clientMutationId
+"""
+
+scalar DateTime
+
 interface Node {
-  id: ObjectId!
+  id: ID!
 }
 
 type PageInfo {
@@ -9,19 +18,8 @@ type PageInfo {
   endCursor: String
 }
 
-type Edge {
-  cursor: String!
-  node: Node!
-}
-
-type Connection {
-  totalCount: Int
-  edges: [Edge!]!
-  pageInfo: PageInfo!
-}
-
 type Task implements Node {
-  id: ObjectId!
+  id: ID!
   title: String!
   description: String
   completed: Boolean!
@@ -30,22 +28,78 @@ type Task implements Node {
   completedAt: DateTime
 }
 
-type Query {
-  node(id: ObjectId): Node
+type TaskEdge {
+  cursor: String!
+  node: Task!
+}
+
+type TaskConnection {
+  totalCount: Int!
+  edges: [TaskEdge!]!
+  pageInfo: PageInfo!
 }
 
 type Query {
-  task: Task!
+  # Relay Node field
+  node(id: ID!): Node
+
+  # Retrieve a single task by global ID
+  task(id: ID!): Task
+
+  # Paginated list of tasks (supports both forward and backward pagination)
   tasks(
     first: Int
     after: String
     last: Int
     before: String
-  ): Connection!
+  ): TaskConnection!
 }
 
+"""
+Mutations follow Relay Input Object Mutations Specification:
+- Each mutation takes a single input object
+- Each input/payload includes clientMutationId
+"""
 type Mutation {
-  createTask(input: CreateTaskInput!): Task!
-  updateTask(input: UpdateTaskInput!): Task!
-  deleteTask(id: ObjectId!): Boolean!
+  createTask(input: CreateTaskInput!): CreateTaskPayload!
+  updateTask(input: UpdateTaskInput!): UpdateTaskPayload!
+  deleteTask(input: DeleteTaskInput!): DeleteTaskPayload!
+}
+
+input CreateTaskInput {
+  title: String!
+  description: String
+  clientMutationId: String
+}
+
+type CreateTaskPayload {
+  task: Task
+  taskEdge: TaskEdge
+  clientMutationId: String
+}
+
+input UpdateTaskInput {
+  id: ID!
+  title: String
+  description: String
+  # Set true to mark done, false to unmark; omit to leave unchanged
+  completed: Boolean
+  clientMutationId: String
+}
+
+type UpdateTaskPayload {
+  task: Task
+  taskEdge: TaskEdge
+  clientMutationId: String
+}
+
+input DeleteTaskInput {
+  id: ID!
+  clientMutationId: String
+}
+
+type DeleteTaskPayload {
+  # Relay convention: return the globally unique ID of the deleted node
+  deletedTaskId: ID
+  clientMutationId: String
 }
